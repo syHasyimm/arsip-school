@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagram Sistem E-Arsip</title>
+    <!-- Tailwind CSS untuk styling dasar -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Mermaid JS dari CDN -->
+    <script type="module">
+        import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-800 p-8 font-sans">
+    <div class="max-w-5xl mx-auto">
+        <h1 class="text-4xl font-bold text-center text-blue-800 mb-8">Diagram Sistem E-Arsip SDN 001</h1>
+        <p class="text-center text-gray-600 mb-12">Visualisasi aliran kerja, peran pengguna, dan proses verifikasi dokumen.</p>
+
+        <!-- Bagian 1: Flowchart Umum -->
+        <div class="bg-white p-8 rounded-2xl shadow-sm mb-12 border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 border-b pb-3 mb-6">1. Flowchart Umum (System Flow)</h2>
+            <div class="mermaid flex justify-center">
+                graph TD
+                Start((Mulai)) --> AuthCheck{Sudah Login?}
+                
+                AuthCheck -- Belum --> RegisterOrLogin[Halaman Register / Login]
+                RegisterOrLogin -- Daftar --> SaveGuru[Simpan Akun Role: Guru]
+                RegisterOrLogin -- Login --> Dashboard
+                
+                AuthCheck -- Sudah --> Dashboard[/Dashboard/]
+                SaveGuru --> Dashboard
+                
+                Dashboard --> RoleCheck{Cek Role User}
+                
+                %% Alur Guru
+                RoleCheck -- Guru --> MenuGuru[Menu Utama Guru]
+                MenuGuru --> |Manajemen Arsip| Upload[Upload Arsip Baru]
+                Upload --> ValidasiFile{Valid Format & Size?}
+                ValidasiFile -- Ya --> HashGen[Generate SHA-256 Hash & QR SVG]
+                HashGen --> SaveDB[(Simpan Arsip dgn Status Pending)]
+                ValidasiFile -- Tidak --> ErrorMsg(Tampil Pesan Error)
+                MenuGuru --> |Aksi Arsip| Download[Download ZIP Arsip + Salinan]
+                
+                %% Alur Admin
+                RoleCheck -- Admin --> MenuAdmin[Menu Admin]
+                MenuAdmin --> |Semua Arsip| Verifikasi[Verifikasi Dokumen]
+                Verifikasi --> ChangeStatus[Set Status Verified & Waktu]
+                MenuAdmin --> |Akses Admin| Kelola[Kelola Kategori / User / Log]
+                
+                %% Alur Verifikasi Publik
+                VerifyPublic((Public/Guest)) -.-> |Scan Kamera| ScanQR[Scan QR Code SVG]
+                ScanQR --> WebLink[Buka URL /verify/hash]
+                WebLink --> DBCheck{Hash Ada di DB?}
+                DBCheck -- Tidak --> NotFound[Tampil 'Dokumen Tidak Ditemukan']
+                DBCheck -- Ya --> StatusCheck{is_verified?}
+                StatusCheck -- Ya --> Verified[Tampil '✅ TERVERIFIKASI' & Detail Admin]
+                StatusCheck -- Tidak --> Pending[Tampil '⏳ MENUNGGU VERIFIKASI']
+            </div>
+        </div>
+
+        <!-- Bagian 2: Activity Diagram -->
+        <div class="bg-white p-8 rounded-2xl shadow-sm mb-12 border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 border-b pb-3 mb-6">2. Activity Diagram: Proses Upload & Cetak Dokumen</h2>
+            <div class="mermaid flex justify-center">
+                stateDiagram-v2
+                [*] --> GuruLogin
+                
+                state "Proses Input (User)" as ProsesInput {
+                    GuruLogin --> FormUpload : Menu "Arsip Saya" -> "+ Upload"
+                    FormUpload --> PilihFile : Input Judul, Kategori & Dokumen
+                    PilihFile --> SubmitForm : Klik "Unggah Arsip"
+                }
+                
+                state "Validasi & Penyimpanan (Sistem)" as ProsesSistem {
+                    SubmitForm --> CekValidasi : Max 10MB, Format Sesuai
+                    CekValidasi --> ErrorToast : Tidak Valid
+                    ErrorToast --> FormUpload
+                    
+                    CekValidasi --> GenerateHash : Valid (SHA-256 Data)
+                    GenerateHash --> CreateQRSvg : Buat QR Image SVG (URL Hash)
+                    CreateQRSvg --> InsertDatabase : Simpan DB status pending
+                }
+                
+                state "Proses Download ZIP" as ProsesDownload {
+                    InsertDatabase --> DetailArsip : Redirect ke Detail
+                    DetailArsip --> KlikUnduhSalinan : "Download Arsip + Salinan"
+                    
+                    KlikUnduhSalinan --> RenderHTML : Render Sertifikat HTML
+                    RenderHTML --> BuatZip : Memasukkan File Asli & HTML
+                    BuatZip --> StreamDownload : Memicu unduhan via browser
+                }
+                
+                StreamDownload --> [*]
+            </div>
+        </div>
+
+        <!-- Bagian 3: Sequence Diagram -->
+        <div class="bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 border-b pb-3 mb-6">3. Sequence Diagram: Fitur Verifikasi Public QR Code</h2>
+            <div class="mermaid flex justify-center">
+                sequenceDiagram
+                actor Public as Masyarakat / Pegawai
+                participant Phone as Kamera Smartphone
+                participant Router as Laravel Web Router
+                participant Controller as VerificationController
+                participant DB as Database
+                participant View as View (verify.blade.php)
+
+                Public->>Phone: Scan QR Code (Salinan Fisik)
+                Phone->>Router: HTTP GET: /verify/hash...
+                Router->>Controller: Route invoke method verify()
+                
+                note over Controller,DB: Validasi tanpa Middleware Auth
+                
+                Controller->>DB: Query Validation Hash
+                
+                alt Hash Tidak Ditemukan
+                    DB-->>Controller: Return Null
+                    Controller-->>View: abort(404)
+                    View-->>Public: "Dokumen Tidak Ditemukan"
+                    
+                else Hash Ditemukan Valid
+                    DB-->>Controller: Object Arsip {id, is_verified...}
+                    Controller->>DB: Lazy Eager Load Model
+                    DB-->>Controller: Return Data Relasi (verifikator dll)
+                    Controller-->>View: response()->view('verify')
+                    
+                    alt is_verified == true
+                        View-->>Public: Layar UI Hijau (✅ TERVERIFIKASI)
+                    else is_verified == false
+                        View-->>Public: Layar UI Kuning (⏳ MENUNGGU VERIFIKASI)
+                    end
+                end
+            </div>
+        </div>
+
+        <div class="text-center mt-12 mb-8 text-gray-500 font-medium">
+            &copy; 2024 - Sistem Arsip Digital Guru SDN 001 Kepenuhan. Dibuat menggunakan Mermaid.js.
+        </div>
+    </div>
+</body>
+</html>
