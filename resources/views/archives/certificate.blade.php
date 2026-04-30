@@ -17,7 +17,7 @@
 <body class="bg-white min-h-screen">
 
     {{-- Print Button (hidden when printing) --}}
-    <div class="no-print fixed top-4 right-4 z-50 flex gap-2">
+    <div class="no-print fixed bottom-4 right-4 sm:top-4 sm:bottom-auto sm:right-4 z-50 flex flex-col sm:flex-row gap-2">
         <button onclick="window.print()" class="inline-flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-sm font-medium rounded-xl transition-all shadow-lg cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
             Cetak / Print
@@ -132,7 +132,7 @@
                 <div class="bg-gray-50 px-6 py-3 border-b border-gray-200">
                     <p class="text-xs text-gray-500 font-semibold uppercase tracking-wider">Scan QR Code untuk Verifikasi Dokumen</p>
                 </div>
-                <div class="p-6 flex items-start gap-8">
+                <div class="p-6 flex flex-col sm:flex-row items-center sm:items-start gap-8">
                     {{-- QR Code --}}
                     <div class="shrink-0 flex flex-col items-center">
                         <div class="qr-container w-48 h-48 bg-white border-2 border-gray-300 rounded-xl p-2 shadow-sm">

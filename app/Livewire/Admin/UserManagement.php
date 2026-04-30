@@ -15,7 +15,7 @@ class UserManagement extends Component
 
     public string $search = '';
     public string $name = '';
-    public string $nip = '';
+    public ?string $nip = '';
     public string $email = '';
     public string $jabatan = '';
     public string $role = 'guru';
@@ -46,9 +46,13 @@ class UserManagement extends Component
 
     public function save()
     {
+        if (trim((string) $this->nip) === '-' || trim((string) $this->nip) === '') {
+            $this->nip = null;
+        }
+
         $rules = [
             'name' => 'required|string|max:255',
-            'nip' => 'required|string|max:20|unique:users,nip,' . $this->editingId,
+            'nip' => 'nullable|string|max:20|unique:users,nip,' . $this->editingId,
             'email' => 'required|email|unique:users,email,' . $this->editingId,
             'jabatan' => 'nullable|string|max:100',
             'role' => 'required|in:admin,guru',

@@ -33,7 +33,7 @@
         <div class="lg:col-span-2 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
             <div class="divide-y divide-gray-100 dark:divide-gray-700">
                 @forelse($categories as $category)
-                    <div class="flex items-center justify-between px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4 hover:bg-gray-50 dark:hover:bg-gray-700/30 transition">
                         <div>
                             <p class="text-sm font-medium text-gray-900 dark:text-white">{{ $category->name }}</p>
                             <p class="text-xs text-gray-500 dark:text-gray-400">{{ $category->archives_count }} arsip · slug: {{ $category->slug }}</p>
